@@ -136,3 +136,8 @@ def test_session_id_comes_from_the_room_name():
     assert session_id_from_room("session-123") == "123"
     with pytest.raises(ValueError):
         session_id_from_room("other-room")
+
+
+def test_cost_usd_prices_cache_writes_and_reads_at_their_own_rates():
+    usage = Usage(0, 0, cache_write_tokens=1_000_000, cache_read_tokens=1_000_000)
+    assert cost_usd(usage) == pytest.approx(0.125 + 0.01)
