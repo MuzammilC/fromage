@@ -5,6 +5,10 @@ Candidate text message (text stream, topic `chat`) it asks `claude-haiku-5-5` to
 paraphrase it in simple French, replies on the same topic, saves both turns to
 `transcript_turns`, adds the call's cost to the Session, and traces the call in Langfuse.
 
+`examiner.py` is the Mock Examiner adapter on `claude-haiku-5-5` (prompt in
+`prompts/examiner.v1.md`, cached prefix, per-Part block). Check the cache against the real API
+with `scripts/check_examiner_cache.py` (reads `.env.local` and `.env.secrets`): the second call must report `read > 0`.
+
 Layout: `echo.py` is the pure core (tested with fakes); `llm.py`, `store.py` and
 `worker.py` are the Anthropic/Langfuse, Supabase and LiveKit adapters.
 
