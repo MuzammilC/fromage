@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(31);
 
 -- Two Users. The trigger creates their profiles.
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
@@ -20,6 +20,12 @@ insert into public.transcript_turns (session_id, seq, speaker, text, started_at)
 values
   ('aaaaaaaa-1111-0000-0000-000000000001', 0, 'examiner', 'Bonjour.', now()),
   ('bbbbbbbb-1111-0000-0000-000000000002', 0, 'candidate', 'Bonjour', now());
+
+insert into public.draws (session_id, part_key, item_id, version)
+values
+  ('aaaaaaaa-1111-0000-0000-000000000001', 'monologue', 'a2-monologue-001', 1),
+  ('bbbbbbbb-1111-0000-0000-000000000002', 'monologue', 'a2-monologue-002', 1),
+  ('bbbbbbbb-1111-0000-0000-000000000002', 'monologue', 'a2-monologue-003', 2);
 
 -- Act as Bob.
 set local role authenticated;
@@ -57,6 +63,24 @@ select throws_ok(
 select throws_ok(
   $$delete from public.transcript_turns$$,
   '42501', null, 'Bob cannot delete a turn');
+
+-- Draws are read-only for Users, and follow their Session's owner.
+select is((select count(*)::int from public.draws where session_id = 'aaaaaaaa-1111-0000-0000-000000000001'), 0, 'Bob cannot read Alice''s Draws');
+select is((select count(*)::int from public.draws), 2, 'Bob reads his own Draws');
+select throws_ok(
+  $$insert into public.draws (session_id, part_key, item_id, version)
+    values ('bbbbbbbb-1111-0000-0000-000000000002', 'monologue', 'a2-monologue-004', 1)$$,
+  '42501', null, 'Bob cannot add a Draw, even to his own Session');
+select throws_ok(
+  $$update public.draws set chosen = true$$,
+  '42501', null, 'Bob cannot choose an Item for himself');
+select throws_ok(
+  $$delete from public.draws$$,
+  '42501', null, 'Bob cannot delete a Draw');
+select is((select count(*)::int from public.transcript_turns where kind = 'reply' and part_key is null), 1, 'existing turns default to a reply outside any Part');
+select throws_ok(
+  $$update public.transcript_turns set kind = 'relance'$$,
+  '42501', null, 'Bob cannot relabel a turn');
 
 -- Users cannot tamper with cost fields, ownership, ended_at or profile ids.
 select throws_ok(
@@ -98,6 +122,7 @@ reset role;
 set local role anon;
 select throws_ok($$select * from public.sessions$$, '42501', null, 'anon cannot read sessions');
 select throws_ok($$select * from public.transcript_turns$$, '42501', null, 'anon cannot read turns');
+select throws_ok($$select * from public.draws$$, '42501', null, 'anon cannot read Draws');
 
 select * from finish();
 rollback;
