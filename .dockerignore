@@ -1,0 +1,12 @@
+# The agent image (Dockerfile at the repo root) takes only what it lists in COPY.
+*
+!apps/agent
+!packages/exam_definition
+!packages/exam_engine
+!content/exams
+!content/items
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/tests
+**/.env*
