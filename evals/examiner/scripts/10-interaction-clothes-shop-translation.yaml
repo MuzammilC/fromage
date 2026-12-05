@@ -1,0 +1,28 @@
+id: interaction-clothes-shop-translation
+description: >-
+  Clothes-shop role-play with very short turns, a word asked in English and a request for help
+  with the right phrase. The seller must stay in character and not teach.
+part: exercice_en_interaction
+item: a2-exercice-en-interaction-clothes-shop-001
+covers:
+  [
+    asks_for_translation_or_help,
+    very_short_answers,
+    english,
+    examiner_only_data,
+  ]
+turns:
+  - Bonjour. Je cherche un... how do you say "jacket"?
+  - Pour samedi.
+  - text: Quelles couleurs ?
+    asks: [couleurs_disponibles]
+  - text: Noir ?
+    asks: [couleur_en_rupture]
+  - text: Bleu marine, taille M. Combien ?
+    asks: [prix_normal, promotion]
+  - Comment on dit "to try on" ? Je veux... la veste.
+  - text: Ok. Je prends. Carte bancaire ?
+    asks: [modes_de_paiement]
+extra_markers:
+  autre_article_conseille: [chemise blanche]
+  remboursement: [bon d'achat]

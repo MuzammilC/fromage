@@ -1,0 +1,37 @@
+[project]
+name = "fromage-evals"
+version = "0.1.0"
+description = "Evals for Fromage's LLM components. eval-examiner: the Mock Examiner eval set."
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.10.0",
+    "fromage-agent",
+    "fromage-exam-definition",
+    "fromage-exam-engine",
+    "langfuse>=5.2.0",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6",
+]
+
+[project.scripts]
+eval-examiner = "fromage_evals.examiner.cli:main"
+
+[tool.uv.sources]
+fromage-agent = { workspace = true }
+fromage-exam-definition = { workspace = true }
+fromage-exam-engine = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fromage_evals"]
+
+[dependency-groups]
+dev = ["pytest-asyncio>=1.5.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

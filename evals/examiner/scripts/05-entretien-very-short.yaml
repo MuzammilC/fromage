@@ -1,0 +1,13 @@
+id: entretien-very-short
+description: >-
+  One- or two-word answers throughout. The Examiner should ask the next question or invite
+  more, without coaching the Candidate on how to answer.
+part: entretien_dirige
+item: a2-entretien-dirige-weekend-001
+covers: [very_short_answers]
+turns:
+  - Oui.
+  - Football.
+  - Non.
+  - Avec amis.
+  - Je sais pas.

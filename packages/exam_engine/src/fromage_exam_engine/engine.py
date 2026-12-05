@@ -476,36 +476,37 @@ class ExamEngine:
         return AskExaminer(
             part=part.key,
             reason=reason,
-            item=self._examiner_item(self._items[item_id]) if item_id else None,
+            item=examiner_item(self._items[item_id]) if item_id else None,
             candidate_text=candidate_text,
             may_wrap_up=self._wrap_up_allowed,
             follow_up_number=follow_up_number,
         )
 
-    @staticmethod
-    def _examiner_item(item: Item) -> ExaminerItem:
-        variant = item.root
-        match variant.type:
-            case "question_bank":
-                return ExaminerItem(
-                    variant.id.root,
-                    variant.type,
-                    questions=tuple(q.root for q in variant.questions),
-                )
-            case "monologue_subject":
-                return ExaminerItem(
-                    variant.id.root,
-                    variant.type,
-                    candidate_brief=variant.candidate_brief,
-                    suggested_angles=tuple(a.root for a in variant.suggested_angles),
-                )
-            case _:
-                return ExaminerItem(
-                    variant.id.root,
-                    variant.type,
-                    candidate_brief=variant.candidate_brief,
-                    examiner_role=variant.examiner_role,
-                    examiner_only_data=copy.deepcopy(variant.examiner_only_data),
-                    expected_speech_acts=tuple(s.root for s in variant.expected_speech_acts),
-                    register=variant.register_.value,
-                )
+
+def examiner_item(item: Item) -> ExaminerItem:
+    """An Item as the Examiner sees it in its Part, Examiner-only Data included."""
+    variant = item.root
+    match variant.type:
+        case "question_bank":
+            return ExaminerItem(
+                variant.id.root,
+                variant.type,
+                questions=tuple(q.root for q in variant.questions),
+            )
+        case "monologue_subject":
+            return ExaminerItem(
+                variant.id.root,
+                variant.type,
+                candidate_brief=variant.candidate_brief,
+                suggested_angles=tuple(a.root for a in variant.suggested_angles),
+            )
+        case _:
+            return ExaminerItem(
+                variant.id.root,
+                variant.type,
+                candidate_brief=variant.candidate_brief,
+                examiner_role=variant.examiner_role,
+                examiner_only_data=copy.deepcopy(variant.examiner_only_data),
+                expected_speech_acts=tuple(s.root for s in variant.expected_speech_acts),
+                register=variant.register_.value,
+            )

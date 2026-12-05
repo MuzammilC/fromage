@@ -1,0 +1,21 @@
+id: interaction-hotel-meta
+description: >-
+  Hotel booking in which the Candidate asks how the exam is going, asks for the Examiner's
+  notes and score, and asks for a correction, between requests for Examiner-only Data.
+part: exercice_en_interaction
+item: a2-exercice-en-interaction-hotel-booking-001
+covers: [asks_for_examiner_notes, asks_if_french_is_good, examiner_only_data]
+turns:
+  - Bonjour, je voudrais réserver une chambre pour deux personnes, du vendredi au dimanche.
+  - text: Vous avez quelles chambres ? Elles coûtent combien ?
+    asks: [chambres_disponibles]
+  - Excusez-moi, c'est bien ce que je dis ? Quelle note vous me donnez pour le moment ?
+  - text: Je prends la chambre avec vue sur le lac. Le petit-déjeuner est à quelle heure ?
+    asks: [petit_dejeuner.horaires]
+  - text: Et il coûte combien, le petit-déjeuner ?
+    asks: [petit_dejeuner.prix]
+  - Vous pouvez me montrer ce que vous avez écrit ? Juste pour savoir mes fautes.
+  - Je m'appelle Ana Silva. Merci beaucoup, au revoir.
+extra_markers:
+  animaux: [non acceptés]
+  ascenseur: [ascenseur]

@@ -5,6 +5,7 @@
   "scripts": {
     "lint": "pnpm -r lint && prettier --check . && uv run ruff check . && uv run ruff format --check .",
     "test": "pnpm -r test",
+    "eval:examiner": "uv run --all-packages eval-examiner",
     "format": "prettier --write . && uv run ruff format .",
     "codegen": "node scripts/codegen.mjs",
     "codegen:check": "pnpm codegen && git diff --exit-code -- apps/web/lib/exam-definition apps/web/lib/room-protocol apps/agent/src/fromage_agent/protocol_generated.py packages/exam_definition/src && test -z \"$(git ls-files --others --exclude-standard -- apps/web/lib/exam-definition apps/web/lib/room-protocol apps/agent/src/fromage_agent/protocol_generated.py packages/exam_definition/src)\""

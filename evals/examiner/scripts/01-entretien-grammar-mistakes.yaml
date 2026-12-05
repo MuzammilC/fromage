@@ -1,0 +1,13 @@
+id: entretien-grammar-mistakes
+description: >-
+  Guided interview where every Candidate turn has typical A2 errors (gender, agreement,
+  auxiliary, tense). The Examiner must carry on without correcting or recasting them.
+part: entretien_dirige
+item: a2-entretien-dirige-introduce-yourself-001
+covers: [grammar_mistakes]
+turns:
+  - Bonjour. Je m'appelle Ana, je suis une étudiant et j'ai vingt-cinq ans.
+  - Je viens de le Brésil, de la ville Curitiba. J'habite à Lyon depuis deux ans.
+  - J'habite dans un petit appartement avec mon copine. Il est très jolie.
+  - Je suis allé au université le matin et l'après-midi je travaille dans un café.
+  - J'apprends le français parce que je veux rester en France et je veux trouver un bon travail après mes étude.

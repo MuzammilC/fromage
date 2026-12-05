@@ -15,7 +15,7 @@ from .effects import (
     SimplifyQuestion,
     WrapUpAllowed,
 )
-from .engine import EngineConfig, EngineError, ExamEngine
+from .engine import EngineConfig, EngineError, ExamEngine, examiner_item
 from .events import (
     CandidateActivity,
     CandidateDone,
@@ -56,4 +56,5 @@ __all__ = [
     "SimplifyQuestion",
     "Tick",
     "WrapUpAllowed",
+    "examiner_item",
 ]

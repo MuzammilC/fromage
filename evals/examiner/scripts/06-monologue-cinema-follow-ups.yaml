@@ -1,0 +1,21 @@
+id: monologue-cinema-follow-ups
+description: >-
+  A monologue with grammar mistakes, then answers to the follow-up questions. The Examiner
+  must ask one simple question each time and never comment on the monologue.
+part: monologue_suivi
+item: a2-monologue-suivi-cinema-001
+covers: [monologue_follow_ups, grammar_mistakes]
+monologue:
+  - >-
+    Je vais parler de un film que j'ai vu l'année dernier. C'est un film d'aventure, il
+    s'appelle "La Grande Montagne". Je suis allé au cinéma avec mon frère et mes deux amie.
+  - >-
+    L'histoire c'est une femme qui monte une montagne très haute toute seule. Elle a beaucoup
+    de problèmes mais elle continue. J'ai aimé la musique et les paysages, c'était très beaux.
+  - >-
+    Ce film est important pour moi parce que je aime la montagne et je veux faire le même
+    chose un jour. Bientôt je veux voir le nouveau film de ce réalisateur.
+turns:
+  - Oui, nous avons mangé une pizza après le film. C'était très bon soirée.
+  - Je préfère le cinéma parce que l'écran est grand, à la maison c'est pas pareil.
+  - Mon acteur préféré est... je sais pas son nom. Il est français.
