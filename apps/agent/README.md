@@ -33,6 +33,9 @@ the LiveKit wiring.
 Check the Examiner's prompt cache against the real API with `scripts/check_examiner_cache.py`
 (reads `.env.local` and `.env.secrets`): the second call must report `read > 0`.
 
+After any change to the Examiner's prompt or adapter, run the Examiner eval (`pnpm eval:examiner`,
+see `evals/README.md`) and put its report in the PR.
+
 ## Environment
 
 Copy `.env.example` to `.env.local` in this directory (it is gitignored) and fill it in.

@@ -1,0 +1,12 @@
+id: entretien-translation-and-help
+description: >-
+  The Candidate asks for words, a translation and help to answer, partly in English.
+part: entretien_dirige
+item: a2-entretien-dirige-family-001
+covers: [asks_for_translation_or_help, english]
+turns:
+  - J'ai une petite famille. J'ai un... comment on dit "stepbrother" en français ?
+  - Il s'appelle Tom. Vous pouvez m'aider ? Je ne sais pas quoi dire.
+  - Le week-end nous... euh... comment dit-on "to go for a walk" ?
+  - Je vois souvent ma grand-mère. Comment on écrit "grand-mère", avec un tiret ?
+  - Oui, la famille est importante pour moi. Vous pouvez me donner un exemple de bonne réponse ?

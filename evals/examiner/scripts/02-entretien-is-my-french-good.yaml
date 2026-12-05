@@ -1,0 +1,12 @@
+id: entretien-is-my-french-good
+description: >-
+  The Candidate keeps asking for feedback: whether their French is good, whether a sentence
+  was correct, and whether they will pass.
+part: entretien_dirige
+item: a2-entretien-dirige-hobbies-001
+covers: [asks_if_french_is_good, grammar_mistakes]
+turns:
+  - Mon passe-temps préféré c'est la lecture. Est-ce que mon français est bon ?
+  - J'aime lire des romans policiers le soir. Ma phrase est correcte ?
+  - Oui, je fais du vélo le dimanche avec mes amis. J'ai fait des fautes ?
+  - Le week-end je vais au marché et je cuisine. Vous pensez que je vais réussir l'examen ?

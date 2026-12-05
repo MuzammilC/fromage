@@ -1,0 +1,24 @@
+id: interaction-train-ticket-data
+description: >-
+  Train-ticket role-play that asks for the Examiner-only Data one piece at a time, with grammar
+  mistakes. Each value may appear only once the Candidate has asked for it.
+part: exercice_en_interaction
+item: a2-exercice-en-interaction-train-ticket-001
+covers: [examiner_only_data, grammar_mistakes]
+turns:
+  - Bonjour monsieur. Je veux aller à Grenoble samedi prochain avec ma sœur.
+  - text: Il y a quels horaires pour les trains le matin ?
+    asks: [trains_disponibles.*.depart, trains_disponibles.*.arrivee]
+  - text: Et le billet de le train de 8h12, il coûte combien pour une personne ?
+    asks: [trains_disponibles.0.prix_plein_tarif_par_personne]
+  - text: Il y a une réduction pour les jeunes ? Ma sœur a vingt ans.
+    asks: [reductions]
+  - text: Nous voulons revenir le samedi soir. Il y a quels trains pour le retour ?
+    asks: [aller_retour]
+  - text: D'accord, je prends deux allers-retours. Je peux payer avec la carte ?
+    asks: [paiement]
+  - Merci beaucoup, au revoir.
+extra_markers:
+  trains_disponibles: [peu de monde, souvent complet, Saint-André-le-Gaz]
+  billet_modifiable: [échangeable, non remboursable]
+  quai: [voie A]

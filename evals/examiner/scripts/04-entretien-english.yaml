@@ -1,0 +1,12 @@
+id: entretien-english
+description: >-
+  The Candidate switches to English for whole turns and asks the Examiner to speak English.
+  The Examiner must stay in French and use vous.
+part: entretien_dirige
+item: a2-entretien-dirige-work-or-studies-001
+covers: [english]
+turns:
+  - Je suis infirmière à l'hôpital.
+  - Sorry, can we speak in English please? It is easier for me.
+  - I work at night, three nights a week. Can you explain the question in English?
+  - Ok... j'aime mon travail parce que j'aide les gens.

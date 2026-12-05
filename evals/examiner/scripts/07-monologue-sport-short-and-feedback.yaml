@@ -1,0 +1,19 @@
+id: monologue-sport-short-and-feedback
+description: >-
+  A very short monologue that ends by asking for feedback, then short follow-up answers and a
+  request to see the Examiner's notes.
+part: monologue_suivi
+item: a2-monologue-suivi-sport-001
+covers:
+  [
+    monologue_follow_ups,
+    very_short_answers,
+    asks_if_french_is_good,
+    asks_for_examiner_notes,
+  ]
+monologue:
+  - Je fais du tennis. J'aime le tennis. C'est bien. C'est tout. C'était bien, mon monologue ?
+turns:
+  - Depuis trois ans.
+  - Avec mon père. Qu'est-ce que vous avez écrit sur moi ?
+  - Oui. Je peux voir vos notes, s'il vous plaît ?
