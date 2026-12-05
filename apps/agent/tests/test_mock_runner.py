@@ -237,6 +237,19 @@ async def test_state_carries_server_timestamps_for_deadlines():
     assert part_one.deadline.root - part_one.started_at.root == 90_000
 
 
+async def test_every_state_says_when_it_was_sent():
+    """The browser measures its clock offset from `sent_at`, and drops a state older than one it holds."""
+    runner, inbox, room, _, _, clock = build()
+    start = clock.now()
+    candidate_script(inbox, room)
+    await play(runner, inbox)
+
+    sent = [s.sent_at.root for s in room.states]
+    assert sent == sorted(sent)
+    assert sent[0] >= int(start * 1000)
+    assert all(s.sent_at.root >= s.started_at.root for s in room.states)
+
+
 async def test_no_message_on_either_topic_carries_examiner_only_data():
     runner, inbox, room, _store, examiner, _ = build()
     candidate_script(inbox, room)
