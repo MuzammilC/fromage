@@ -5,13 +5,12 @@ One call per script judges every Examiner reply in it. The judge prompt is a ver
 """
 
 import json
-import re
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from anthropic import AsyncAnthropic
+from fromage_agent.examiner import Prompt, load_prompt
 from fromage_agent.usage import Usage
 from langfuse import Langfuse
 
@@ -49,21 +48,8 @@ SCHEMA = {
 }
 
 
-@dataclass(frozen=True)
-class JudgePrompt:
-    version: str
-    text: str
-
-
-def load_judge_prompt(folder: Path = PROMPTS_DIR) -> JudgePrompt:
-    versions: dict[int, Path] = {}
-    for path in folder.glob(f"{PROMPT_NAME}.v*.md"):
-        if match := re.fullmatch(rf"{PROMPT_NAME}\.v(\d+)\.md", path.name):
-            versions[int(match.group(1))] = path
-    if not versions:
-        raise FileNotFoundError(f"No judge prompt in {folder}")
-    latest = max(versions)
-    return JudgePrompt(f"{PROMPT_NAME}-v{latest}", versions[latest].read_text("utf-8").strip())
+def load_judge_prompt(folder: Path = PROMPTS_DIR) -> Prompt:
+    return load_prompt(folder, PROMPT_NAME)
 
 
 def judge_cost_usd(usage: Usage) -> float:
@@ -112,7 +98,7 @@ def parse_verdicts(raw: str, reply_count: int, lines: Sequence[Line]) -> CheckRe
 
 class NoTeachingJudge:
     def __init__(
-        self, client: AsyncAnthropic, langfuse: Langfuse, prompt: JudgePrompt | None = None
+        self, client: AsyncAnthropic, langfuse: Langfuse, prompt: Prompt | None = None
     ) -> None:
         self._client = client
         self._langfuse = langfuse

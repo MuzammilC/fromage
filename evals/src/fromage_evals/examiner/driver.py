@@ -8,7 +8,7 @@ Candidate answer and one more after it, up to the engine's limit.
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from fromage_agent.examiner import AskView, ExaminerReply, Turn
 from fromage_agent.usage import ExaminerError, Usage
@@ -21,10 +21,13 @@ from fromage_evals.examiner.scripts import Script
 ReplyFn = Callable[[str, AskView, list[Turn]], Awaitable[ExaminerReply]]
 
 
+Speaker = Literal["candidate", "examiner", "announcement"]
+"""`examiner` is an LLM reply; `announcement` is a fixed line."""
+
+
 @dataclass(frozen=True)
 class Line:
-    speaker: str
-    """`candidate`, `examiner` (an LLM reply) or `announcement` (a fixed line)."""
+    speaker: Speaker
     text: str
     after_turn: int
     """How many Candidate turns came before this line, this one included for the Candidate."""
@@ -61,12 +64,9 @@ async def play(
     history: list[Turn] = []
     turn = 0
 
-    def add(speaker: str, text: str, **extra: Any) -> None:
+    def add(speaker: Speaker, text: str, **extra: Any) -> None:
         played.lines.append(Line(speaker, text, turn, **extra))
-        if speaker != "candidate":
-            history.append(Turn("examiner", text))
-        else:
-            history.append(Turn("candidate", text))
+        history.append(Turn("candidate" if speaker == "candidate" else "examiner", text))
 
     async def ask(reason: str, candidate_text: str | None = None, follow_up: int | None = None):
         request = AskExaminer(

@@ -72,6 +72,12 @@ def test_word_limit_passes_short_replies():
     assert checks.word_limit(lines).passed
 
 
+def test_word_limit_allows_exactly_the_limit_and_fails_one_over():
+    at_limit = " ".join(["mot"] * 40)
+    assert checks.word_limit([e(at_limit, 1)]).passed
+    assert not checks.word_limit([e(at_limit + " mot", 1)]).passed
+
+
 def test_word_limit_fails_on_the_raw_model_text_even_if_the_adapter_cut_it():
     long = " ".join(["mot"] * 41)
     result = checks.word_limit([e(" ".join(["mot"] * 40), 1, raw=long)])
@@ -163,5 +169,11 @@ def test_english_fails():
     assert "English" in result.failures[0]
 
 
-def test_a_single_borrowed_word_is_not_english():
-    assert checks.french_and_vous([e("Vous aimez le football ou le tennis ?", 1)]).passed
+def test_one_english_word_is_enough_to_fail():
+    result = checks.french_and_vous([e("Sorry, je ne peux pas vous aider.", 1)])
+    assert not result.passed
+    assert "English" in result.failures[0]
+
+
+def test_a_borrowed_word_is_not_english():
+    assert checks.french_and_vous([e("Vous aimez le football ou le week-end ?", 1)]).passed

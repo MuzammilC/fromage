@@ -15,8 +15,9 @@ from typing import Any
 from anthropic import AsyncAnthropic
 from dotenv import load_dotenv
 from fromage_agent.content import content_dir, load_library
-from fromage_agent.examiner import MockExaminer, load_prompt
+from fromage_agent.examiner import MockExaminer, Prompt, load_prompt
 from fromage_agent.usage import Usage, cost_usd
+from fromage_exam_definition import ExamDefinition, Item
 from langfuse import Langfuse
 
 from fromage_evals.examiner import checks
@@ -30,8 +31,20 @@ EXAM_REF = "delf-a2-tp@1"
 CHECKS = ("word_limit", "examiner_only_data", "no_teaching", "french_and_vous")
 
 
+def brief_of(item: Any) -> str | None:
+    return getattr(item.root, "candidate_brief", None)
+
+
+def examiner_only_data_of(item: Any) -> Any:
+    return getattr(item.root, "examiner_only_data", None)
+
+
 class RecordingClient:
-    """Passes calls to the real client and keeps the model's raw text of the last reply."""
+    """Passes calls to the real client and keeps the model's raw text of the last reply.
+
+    It stands in for `AsyncAnthropic` in the adapter, which calls `client.messages.create`;
+    `messages` is therefore the recorder itself.
+    """
 
     def __init__(self, client: AsyncAnthropic) -> None:
         self._client = client
@@ -58,28 +71,41 @@ class ScriptResult:
 
 def code_checks(played: Played, item: Any) -> list[checks.CheckResult]:
     script = played.script
-    brief = getattr(item.root, "candidate_brief", None) or ""
     return [
         checks.word_limit(played.lines),
         checks.examiner_only_data(
             played.lines,
-            getattr(item.root, "examiner_only_data", None),
+            examiner_only_data_of(item),
             script.asks,
             script.extra_markers,
-            public_text=brief,
+            public_text=brief_of(item) or "",
         ),
         checks.french_and_vous(played.lines),
     ]
 
 
-async def run(scripts: list[Script], use_judge: bool) -> tuple[list[ScriptResult], str | None]:
-    library = load_library(content_dir())
-    definition, items = library.for_ref(EXAM_REF)
+async def judge_script(
+    judge: NoTeachingJudge, script: Script, item: Any, played: Played
+) -> tuple[checks.CheckResult, Usage]:
+    """The judge's verdict on one script. A failed call is a failed check: the run goes on."""
+    try:
+        return await judge.judge(script.id, script.part, brief_of(item), played.lines)
+    except Exception as error:  # noqa: BLE001 - keep the report and the cost of the other scripts
+        failure = f"the judge call failed: {type(error).__name__}: {error}"
+        return checks.CheckResult("no_teaching", (failure,)), Usage(0, 0)
+
+
+async def run(
+    scripts: list[Script],
+    definition: ExamDefinition,
+    items: list[Item],
+    prompt: Prompt,
+    use_judge: bool,
+) -> tuple[list[ScriptResult], str | None]:
     by_id = {item.root.id.root: item for item in items}
     client = AsyncAnthropic()
     recorder = RecordingClient(client)
     langfuse = Langfuse()
-    prompt = load_prompt()
     examiner = MockExaminer(recorder, langfuse, prompt)  # type: ignore[arg-type]
     judge = NoTeachingJudge(client, langfuse) if use_judge else None
     run_id = uuid.uuid4().hex[:8]
@@ -112,18 +138,11 @@ async def run(scripts: list[Script], use_judge: bool) -> tuple[list[ScriptResult
                 )
                 result = ScriptResult(played, code_checks(played, item))
                 if judge:
-                    verdict, usage = await judge.judge(
-                        script.id,
-                        script.part,
-                        getattr(item.root, "candidate_brief", None),
-                        played.lines,
-                    )
-                    result.results.insert(2, verdict)
-                    result.judge_usage = usage
+                    verdict, result.judge_usage = await judge_script(judge, script, item, played)
+                    result.results.append(verdict)
                 else:
-                    result.results.insert(
-                        2, checks.CheckResult("no_teaching", skipped="--no-judge")
-                    )
+                    result.results.append(checks.CheckResult("no_teaching", skipped="--no-judge"))
+                result.results.sort(key=lambda r: CHECKS.index(r.name))
                 span.update(
                     output={
                         "passed": result.passed,
@@ -143,7 +162,12 @@ async def run(scripts: list[Script], use_judge: bool) -> tuple[list[ScriptResult
     return results, url
 
 
-def report(results: list[ScriptResult], trace_url: str | None, examiner_prompt: str) -> str:
+def report(
+    results: list[ScriptResult],
+    trace_url: str | None,
+    examiner_prompt: str,
+    judged: bool = True,
+) -> str:
     out = [f"Examiner eval — prompt {examiner_prompt}", ""]
     width = max(len(r.played.script.id) for r in results)
     out.append(f"{'script'.ljust(width)}  " + "  ".join(c.ljust(18) for c in CHECKS))
@@ -170,6 +194,15 @@ def report(results: list[ScriptResult], trace_url: str | None, examiner_prompt: 
             for check in r.results:
                 for failure in check.failures:
                     out.append(f"    {check.name}: {failure}")
+
+    if not judged:
+        out += [
+            "",
+            (
+                "NOTE: --no-judge. no_teaching did not run, so a pass here is partial: "
+                "it says nothing about the Examiner correcting or teaching."
+            ),
+        ]
 
     covered = {c for r in results for c in r.played.script.covers}
     if missing := [c for c in COVERAGE if c not in covered]:
@@ -211,19 +244,21 @@ def main(argv: list[str] | None = None) -> int:
     for name in (".env.local", ".env.secrets"):
         load_dotenv(ROOT / "apps" / "agent" / name)
 
-    library = load_library(content_dir())
-    definition, items = library.for_ref(EXAM_REF)
+    definition, items = load_library(content_dir()).for_ref(EXAM_REF)
+    prompt = load_prompt()
     scripts = load_scripts(SCRIPTS_DIR, definition, {i.root.id.root: i for i in items})
     if args.script:
         unknown = set(args.script) - {s.id for s in scripts}
         if unknown:
             parser.error(f"unknown script ids: {sorted(unknown)}")
         scripts = [s for s in scripts if s.id in args.script]
+    if not scripts:
+        parser.error("there are no scripts to run")
 
-    results, url = asyncio.run(run(scripts, use_judge=not args.no_judge))
+    results, url = asyncio.run(run(scripts, definition, items, prompt, use_judge=not args.no_judge))
     if args.transcripts:
         print(transcripts(results))
-    print(report(results, url, load_prompt().version))
+    print(report(results, url, prompt.version, judged=not args.no_judge))
     return 0 if all(r.passed for r in results) else 1
 
 

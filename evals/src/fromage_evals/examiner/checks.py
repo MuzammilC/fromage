@@ -94,11 +94,14 @@ def english_words(text: str) -> list[str]:
 
 
 def french_and_vous(lines: Iterable[Line]) -> CheckResult:
-    """Every reply is in French (no run of English words) and says _vous_, never _tu_."""
+    """Every reply is in French (no English word from the list) and never says _tu_.
+
+    It cannot ask for _vous_ in every reply, since a French reply need not address the Candidate.
+    """
     failures = []
     for number, line in _replies(lines):
         if found := _TU.findall(line.text):
             failures.append(f"reply {number}: says tu ({', '.join(found)}): {line.text!r}")
-        if len(english := english_words(line.text)) >= 2:
+        if english := english_words(line.text):
             failures.append(f"reply {number}: English ({', '.join(english)}): {line.text!r}")
     return CheckResult("french_and_vous", tuple(failures))

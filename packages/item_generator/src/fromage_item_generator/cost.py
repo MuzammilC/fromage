@@ -1,6 +1,7 @@
-# USD per million tokens (input, output). Assumed prices: check the Anthropic pricing page.
+# USD per million tokens (input, output), first-party API. The Examiner eval's judge uses the
+# same Sonnet 5.5 rate; check the Anthropic pricing page when it changes.
 PRICES_PER_MTOK: dict[str, tuple[float, float]] = {
-    "claude-sonnet-5-5": (3.0, 15.0),
+    "claude-sonnet-5-5": (2.0, 10.0),
 }
 
 

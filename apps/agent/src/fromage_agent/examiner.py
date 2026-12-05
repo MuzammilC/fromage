@@ -37,17 +37,20 @@ class Prompt:
     text: str
 
 
-def load_prompt() -> Prompt:
-    """The highest `examiner.v<N>.md`, named `examiner-v<N>` in traces."""
+def load_prompt(folder: Path = PROMPTS_DIR, name: str = PROMPT_NAME) -> Prompt:
+    """The highest `<name>.v<N>.md` in `folder`, named `<name>-v<N>` in traces.
+
+    The Examiner prompt is `examiner.v<N>.md`; the evals load their own versioned prompts the same way.
+    """
     versions: dict[int, Path] = {}
-    for path in PROMPTS_DIR.glob(f"{PROMPT_NAME}.v*.md"):
-        match = re.fullmatch(rf"{PROMPT_NAME}\.v(\d+)\.md", path.name)
+    for path in folder.glob(f"{name}.v*.md"):
+        match = re.fullmatch(rf"{re.escape(name)}\.v(\d+)\.md", path.name)
         if match:
             versions[int(match.group(1))] = path
     if not versions:
-        raise FileNotFoundError(f"No Examiner prompt in {PROMPTS_DIR}")
+        raise FileNotFoundError(f"No prompt named {name} in {folder}")
     latest = max(versions)
-    return Prompt(f"{PROMPT_NAME}-v{latest}", versions[latest].read_text(encoding="utf-8").strip())
+    return Prompt(f"{name}-v{latest}", versions[latest].read_text(encoding="utf-8").strip())
 
 
 @dataclass(frozen=True)
