@@ -4,15 +4,17 @@
  */
 
 /**
- * How far the browser clock is ahead of the agent's, from a state that has just started a phase.
- * Network delay only ever makes a sample larger, so the smallest sample is the best one.
+ * How far the browser clock is ahead of the agent's, from the moment a state was sent.
+ * `sentAt` is stamped by the agent as it sends, so a sample holds only network delay (not the
+ * agent's own work before sending), and delay only ever makes it larger: the smallest sample
+ * is the best one.
  */
 export function updateOffset(
   current: number | null,
   receivedAt: number,
-  startedAt: number,
+  sentAt: number,
 ): number {
-  const sample = receivedAt - startedAt;
+  const sample = receivedAt - sentAt;
   return current === null ? sample : Math.min(current, sample);
 }
 

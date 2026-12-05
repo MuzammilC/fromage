@@ -366,6 +366,7 @@ class MockRunner:
             phase=self._phase.value,
             part=self._part,
             started_at=_ms(self._phase_started_at),
+            sent_at=_ms(self._clock.now()),
             deadline=None if self._deadline is None else _ms(self._deadline),
             draws=list(self._draws),
             chosen={p: i for p, i in self._engine.chosen.items() if p in draw_parts},

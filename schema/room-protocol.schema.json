@@ -50,6 +50,7 @@
         "phase",
         "part",
         "started_at",
+        "sent_at",
         "deadline",
         "draws",
         "chosen"
@@ -62,6 +63,10 @@
           "anyOf": [{ "$ref": "#/$defs/PartKey" }, { "type": "null" }]
         },
         "started_at": { "$ref": "#/$defs/Timestamp" },
+        "sent_at": {
+          "description": "When the agent sent this message. The browser uses it to estimate its clock offset and to drop a state older than one it already has.",
+          "$ref": "#/$defs/Timestamp"
+        },
         "deadline": {
           "description": "When this phase ends at the latest, or null if no clock runs.",
           "anyOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }]

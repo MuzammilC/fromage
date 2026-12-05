@@ -7,6 +7,7 @@ const state = {
   phase: "draw",
   part: null,
   started_at: 1_000,
+  sent_at: 1_050,
   deadline: null,
   draws: [
     {

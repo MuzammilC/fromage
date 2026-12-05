@@ -36,6 +36,7 @@ function state(over: Partial<MockState>): MockState {
     phase: "draw",
     part: null,
     started_at: 10_000,
+    sent_at: 10_000,
     deadline: null,
     draws,
     chosen: {},
@@ -82,21 +83,105 @@ describe("Draw", () => {
 });
 
 describe("clock offset", () => {
-  it("is measured when a phase starts, not when a state is sent again", () => {
+  it("is measured from when the agent sent each state, keeping the smallest sample", () => {
     const view = run(
-      agent(state({}), 10_300),
-      // The same Draw again after a choice, much later: not a phase start.
-      agent(state({ chosen: { monologue_suivi: "m1" } }), 40_000),
+      agent(state({ sent_at: 10_000 }), 10_300),
+      agent(state({ sent_at: 40_000 }), 40_450),
     );
     expect(view.offset).toBe(300);
     const prep = reduce(
       view,
       agent(
-        state({ phase: "prep", started_at: 50_000, deadline: 650_000 }),
+        state({ phase: "prep", sent_at: 50_000, deadline: 650_000 }),
         50_120,
       ),
     );
     expect(prep.offset).toBe(120);
+  });
+
+  it("ignores how long ago the phase started, which includes the agent's own work", () => {
+    // The phase started at 10 000 but the agent only sent the state at 12 000.
+    const view = run(
+      agent(state({ started_at: 10_000, sent_at: 12_000 }), 12_100),
+    );
+    expect(view.offset).toBe(100);
+  });
+});
+
+describe("stale states", () => {
+  it("does not roll back to a state sent before the one it holds", () => {
+    const prep = state({ phase: "prep", sent_at: 20_000, deadline: 620_000 });
+    const view = run(
+      agent(prep),
+      agent(state({ phase: "draw", sent_at: 15_000 })),
+    );
+    expect(view.mock).toEqual(prep);
+  });
+
+  it("does not undo the end of the Mock", () => {
+    const ended = state({ phase: "ended", sent_at: 90_000 });
+    const view = run(
+      agent(ended),
+      agent(state({ phase: "part", part: "monologue_suivi", sent_at: 80_000 })),
+    );
+    expect(view.mock?.phase).toBe("ended");
+  });
+
+  it("accepts a state sent at the same time as the one it holds", () => {
+    const view = run(
+      agent(state({ sent_at: 10_000 })),
+      agent(state({ sent_at: 10_000, chosen: { monologue_suivi: "m1" } })),
+    );
+    expect(view.mock?.chosen).toEqual({ monologue_suivi: "m1" });
+  });
+});
+
+describe("a message that did not reach the agent", () => {
+  it("takes back a choice so the Candidate can choose again", () => {
+    const view = run(agent(state({})), {
+      type: "choose",
+      part: "monologue_suivi",
+      itemId: "m1",
+    });
+    const failed = reduce(view, {
+      type: "send_failed",
+      message: { type: "choose_item", part: "monologue_suivi", item_id: "m1" },
+    });
+    expect(failed.pending).toEqual({});
+    expect(failed.sendFailed).toBe(true);
+    const again = reduce(failed, {
+      type: "choose",
+      part: "monologue_suivi",
+      itemId: "m2",
+    });
+    expect(again.pending).toEqual({ monologue_suivi: "m2" });
+  });
+
+  it("takes back ready and done", () => {
+    const prep = run(agent(state({ phase: "prep", deadline: 610_000 })), {
+      type: "ready",
+    });
+    expect(
+      reduce(prep, { type: "send_failed", message: { type: "ready" } })
+        .readySent,
+    ).toBe(false);
+    const part = run(agent(state({ phase: "part", part: "monologue_suivi" })), {
+      type: "done",
+      part: "monologue_suivi",
+    });
+    expect(
+      reduce(part, { type: "send_failed", message: { type: "done" } }).doneIn,
+    ).toBeNull();
+  });
+
+  it("clears the failure notice when the next state arrives", () => {
+    const failed = reduce(run(agent(state({}))), {
+      type: "send_failed",
+      message: { type: "ready" },
+    });
+    expect(reduce(failed, agent(state({ sent_at: 11_000 }))).sendFailed).toBe(
+      false,
+    );
   });
 });
 

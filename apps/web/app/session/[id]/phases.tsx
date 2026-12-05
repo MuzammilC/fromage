@@ -183,7 +183,7 @@ export function EndScreen() {
 const LABELS = {
   you: "You",
   examiner: "Examiner",
-  other: "Participant",
+  other: "Other",
 } as const;
 
 export function ChatLog({

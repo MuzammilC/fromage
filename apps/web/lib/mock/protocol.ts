@@ -13,6 +13,7 @@ export type MockState = {
   phase: Phase;
   part: string | null;
   started_at: number;
+  sent_at: number;
   deadline: number | null;
   draws: Draw[];
   chosen: Record<string, string>;

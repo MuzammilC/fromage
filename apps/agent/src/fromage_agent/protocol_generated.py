@@ -59,6 +59,12 @@ class State(BaseModel):
         PartKey | None, Field(description="The Part under way, or null outside a Part.")
     ]
     started_at: Timestamp
+    sent_at: Annotated[
+        Timestamp,
+        Field(
+            description="When the agent sent this message. The browser uses it to estimate its clock offset and to drop a state older than one it already has."
+        ),
+    ]
     deadline: Annotated[
         Timestamp | None,
         Field(description="When this phase ends at the latest, or null if no clock runs."),

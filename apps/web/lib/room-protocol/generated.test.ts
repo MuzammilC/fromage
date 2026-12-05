@@ -23,6 +23,7 @@ describe("room protocol", () => {
       phase: "draw",
       part: null,
       started_at: 1_800_000_000_000,
+      sent_at: 1_800_000_000_100,
       deadline: null,
       draws: [{ part: "monologue_suivi", cards: [card] }],
       chosen: {},

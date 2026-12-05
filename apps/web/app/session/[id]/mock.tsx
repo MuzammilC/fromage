@@ -1,6 +1,7 @@
 "use client";
 
 import { Room, RoomEvent } from "livekit-client";
+import Link from "next/link";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { partInfo, type ExamChoice } from "@/lib/mock/exams";
 import {
@@ -17,6 +18,7 @@ import {
   initialView,
   isListening,
   reduce,
+  type Action,
 } from "@/lib/mock/session";
 import { TYPING_INTERVAL_MS, createThrottle } from "@/lib/mock/throttle";
 import {
@@ -28,6 +30,9 @@ import {
   type Brief,
 } from "./phases";
 
+/** How long to wait for the Examiner's first state before offering a way out. */
+const WAIT_FOR_EXAMINER_MS = 20_000;
+
 export function Mock({
   sessionId,
   exam,
@@ -38,6 +43,7 @@ export function Mock({
   const roomRef = useRef<Room | null>(null);
   const [view, dispatch] = useReducer(reduce, initialView);
   const [draft, setDraft] = useState("");
+  const [sendError, setSendError] = useState(false);
   const [typingThrottle] = useState(() => createThrottle(TYPING_INTERVAL_MS));
 
   useEffect(() => {
@@ -103,6 +109,15 @@ export function Mock({
 
   const ended = view.mock?.phase === "ended";
 
+  // A reload can land on a Session the agent has not yet marked abandoned: no state will come.
+  const [waitedLong, setWaitedLong] = useState(false);
+  const waiting = view.connection === "connected" && !view.mock;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setWaitedLong(true), WAIT_FOR_EXAMINER_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+
   // Leaving the page ends the Mock (the agent marks it abandoned), so warn before that happens.
   useEffect(() => {
     if (!view.mock || ended) return;
@@ -111,26 +126,32 @@ export function Mock({
     return () => window.removeEventListener("beforeunload", warn);
   }, [view.mock, ended]);
 
+  /** Sends a message to the agent; if it does not go through, the screen takes the action back. */
   async function sendControl(message: FromCandidate) {
-    await roomRef.current?.localParticipant.sendText(encode(message), {
-      topic: MOCK_TOPIC,
-    });
+    try {
+      const room = roomRef.current;
+      if (!room) throw new Error("not connected");
+      await room.localParticipant.sendText(encode(message), {
+        topic: MOCK_TOPIC,
+      });
+    } catch {
+      dispatch({ type: "send_failed", message });
+    }
   }
 
-  function choose(part: string, itemId: string) {
-    dispatch({ type: "choose", part, itemId });
-    void sendControl({ type: "choose_item", part, item_id: itemId });
+  /** Shows the Candidate's action straight away, then tells the agent. */
+  function act(action: Action, message: FromCandidate) {
+    dispatch(action);
+    void sendControl(message);
   }
 
-  function ready() {
-    dispatch({ type: "ready" });
-    void sendControl({ type: "ready" });
-  }
-
-  function done(part: string) {
-    dispatch({ type: "done", part });
-    void sendControl({ type: "done" });
-  }
+  const choose = (part: string, itemId: string) =>
+    act(
+      { type: "choose", part, itemId },
+      { type: "choose_item", part, item_id: itemId },
+    );
+  const ready = () => act({ type: "ready" }, { type: "ready" });
+  const done = (part: string) => act({ type: "done", part }, { type: "done" });
 
   function onDraftChange(value: string) {
     setDraft(value);
@@ -143,7 +164,13 @@ export function Mock({
     const text = draft.trim();
     const room = roomRef.current;
     if (!text || !room || !canType(view)) return;
-    await room.localParticipant.sendText(text, { topic: CHAT_TOPIC });
+    try {
+      await room.localParticipant.sendText(text, { topic: CHAT_TOPIC });
+    } catch {
+      setSendError(true); // keep the draft so the Candidate can send it again
+      return;
+    }
+    setSendError(false);
     dispatch({ type: "line", line: { from: "you", text } });
     setDraft("");
   }
@@ -158,7 +185,9 @@ export function Mock({
         : view.connection === "connecting"
           ? "Connecting…"
           : !view.examinerHere || !view.mock
-            ? "Waiting for the Examiner to join…"
+            ? waitedLong
+              ? "The Examiner has not joined. This Mock may have already stopped."
+              : "Waiting for the Examiner to join…"
             : null;
 
   const mock = view.mock;
@@ -235,6 +264,16 @@ export function Mock({
     <>
       <p className="hint">{exam.label}</p>
       {status && <p role="status">{status}</p>}
+      {waitedLong && !view.mock && (
+        <p>
+          <Link href="/session">Start a new Mock</Link>
+        </p>
+      )}
+      {(view.sendFailed || sendError) && (
+        <p role="alert">
+          That did not reach the Examiner. Check your connection and try again.
+        </p>
+      )}
       {screen}
     </>
   );

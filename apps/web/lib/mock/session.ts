@@ -1,7 +1,7 @@
 import { updateOffset } from "./clock";
 import type { ExamChoice } from "./exams";
 import { partInfo } from "./exams";
-import type { DrawCard, FromAgent, MockState } from "./protocol";
+import type { DrawCard, FromAgent, FromCandidate, MockState } from "./protocol";
 
 /**
  * What the Candidate's browser knows about a Mock. The agent owns the Mock: this only
@@ -14,7 +14,7 @@ export type View = {
   connection: "connecting" | "connected" | "lost";
   examinerHere: boolean;
   mock: MockState | null;
-  /** Browser clock minus agent clock, in ms, once a phase start has been seen. */
+  /** Browser clock minus agent clock, in ms, once a state has been seen. */
   offset: number | null;
   lines: ChatLine[];
   examinerTyping: boolean;
@@ -25,6 +25,8 @@ export type View = {
   doneIn: string | null;
   /** The Part in which the Examiner has started a reply (ends the listening stretch). */
   examinerRepliedIn: string | null;
+  /** Set when a message to the agent did not go through; cleared by the next state. */
+  sendFailed: boolean;
 };
 
 export type Action =
@@ -35,7 +37,8 @@ export type Action =
   | { type: "line"; line: ChatLine }
   | { type: "choose"; part: string; itemId: string }
   | { type: "ready" }
-  | { type: "done"; part: string };
+  | { type: "done"; part: string }
+  | { type: "send_failed"; message: FromCandidate };
 
 export const initialView: View = {
   connection: "connecting",
@@ -48,16 +51,8 @@ export const initialView: View = {
   readySent: false,
   doneIn: null,
   examinerRepliedIn: null,
+  sendFailed: false,
 };
-
-function isNewPhase(before: MockState | null, after: MockState): boolean {
-  return (
-    before === null ||
-    before.phase !== after.phase ||
-    before.part !== after.part ||
-    before.started_at !== after.started_at
-  );
-}
 
 export function reduce(view: View, action: Action): View {
   switch (action.type) {
@@ -80,6 +75,8 @@ export function reduce(view: View, action: Action): View {
       return { ...view, readySent: true };
     case "done":
       return { ...view, doneIn: action.part };
+    case "send_failed":
+      return undoSend(view, action.message);
     case "agent": {
       const { message, receivedAt } = action;
       if (message.type === "examiner_typing") {
@@ -91,7 +88,9 @@ export function reduce(view: View, action: Action): View {
             message.typing && part ? part : view.examinerRepliedIn,
         };
       }
-      const fresh = isNewPhase(view.mock, message);
+      // The agent sends the whole state after every change, so a state older than the one we
+      // hold is stale (for example it overtook a newer one) and must not roll the screen back.
+      if (view.mock && message.sent_at < view.mock.sent_at) return view;
       const pending = Object.fromEntries(
         Object.entries(view.pending).filter(([part]) => !message.chosen[part]),
       );
@@ -99,13 +98,30 @@ export function reduce(view: View, action: Action): View {
         ...view,
         mock: message,
         pending,
-        offset: fresh
-          ? updateOffset(view.offset, receivedAt, message.started_at)
-          : view.offset,
+        offset: updateOffset(view.offset, receivedAt, message.sent_at),
+        sendFailed: false,
         readySent: message.phase === "prep" ? view.readySent : false,
         examinerTyping: message.phase === "ended" ? false : view.examinerTyping,
       };
     }
+  }
+}
+
+/** Takes back what the Candidate did on screen when the message for it never reached the agent. */
+function undoSend(view: View, message: FromCandidate): View {
+  switch (message.type) {
+    case "choose_item": {
+      const pending = Object.fromEntries(
+        Object.entries(view.pending).filter(([part]) => part !== message.part),
+      );
+      return { ...view, pending, sendFailed: true };
+    }
+    case "ready":
+      return { ...view, readySent: false, sendFailed: true };
+    case "done":
+      return { ...view, doneIn: null, sendFailed: true };
+    case "typing":
+      return view; // a lost typing signal only costs the agent one measurement
   }
 }
 

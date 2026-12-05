@@ -20,6 +20,13 @@ export const roomMessageSchema = z
             .int()
             .gte(0)
             .describe("Server time, in milliseconds since the Unix epoch."),
+          sent_at: z
+            .number()
+            .int()
+            .gte(0)
+            .describe(
+              "When the agent sent this message. The browser uses it to estimate its clock offset and to drop a state older than one it already has.",
+            ),
           deadline: z
             .union([
               z
