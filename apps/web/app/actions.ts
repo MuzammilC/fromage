@@ -2,12 +2,10 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { DEFAULT_EXAM_REF, examFor } from "@/lib/mock/exams";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState = { error?: string } | undefined;
-
-// The only Exam Definition in Phase 1 slice 1.0; later slices let the Candidate choose.
-const EXAM_DEFINITION_REF = "delf-a2-tp@1";
 
 async function origin() {
   const h = await headers();
@@ -60,7 +58,12 @@ export async function logOut() {
   redirect("/");
 }
 
-export async function startSession() {
+export async function startSession(formData: FormData) {
+  // Only an Exam Definition the app offers may start a Session.
+  const chosen = String(formData.get("exam") ?? DEFAULT_EXAM_REF);
+  const exam = examFor(chosen);
+  if (!exam) throw new Error(`Unknown exam: ${chosen}`);
+
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login");
@@ -69,7 +72,7 @@ export async function startSession() {
     .from("sessions")
     .insert({
       owner_id: auth.user.id,
-      exam_definition_ref: EXAM_DEFINITION_REF,
+      exam_definition_ref: exam.ref,
       mode: "mock",
       medium: "text",
     })

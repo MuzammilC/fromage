@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { logOut, startSession } from "../actions";
+import { DEFAULT_EXAM_REF, EXAMS } from "@/lib/mock/exams";
 import { createClient } from "@/lib/supabase/server";
 
 async function Account() {
@@ -15,8 +16,27 @@ export default function StartSessionPage() {
       <Suspense>
         <Account />
       </Suspense>
-      <form action={startSession}>
-        <button type="submit">Start Session</button>
+      <form action={startSession} className="stack">
+        <fieldset className="stack">
+          <legend>Choose an exam</legend>
+          {EXAMS.map((exam) => (
+            <label key={exam.ref} className="choice">
+              <input
+                type="radio"
+                name="exam"
+                value={exam.ref}
+                defaultChecked={exam.ref === DEFAULT_EXAM_REF}
+                required
+              />
+              {exam.label}
+            </label>
+          ))}
+        </fieldset>
+        <p className="hint">
+          About 20 minutes: a Draw, 10 minutes of Prep Time, then three Parts.
+          Stay on the page until the end: leaving ends the Mock.
+        </p>
+        <button type="submit">Start the Mock</button>
       </form>
       <form action={logOut}>
         <button type="submit" className="link">

@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vitest";
+import { EXAMS } from "./exams";
+import type { MockState } from "./protocol";
+import {
+  canType,
+  chosenCard,
+  initialView,
+  isListening,
+  reduce,
+  type Action,
+  type View,
+} from "./session";
+
+const A2 = EXAMS[0];
+const draws = [
+  {
+    part: "monologue_suivi",
+    cards: [
+      { item_id: "m1", candidate_brief: "Votre logement." },
+      { item_id: "m2", candidate_brief: "Vos amis." },
+    ],
+  },
+  {
+    part: "exercice_en_interaction",
+    cards: [
+      { item_id: "i1", candidate_brief: "À la gare." },
+      { item_id: "i2", candidate_brief: "Au restaurant." },
+    ],
+  },
+];
+
+function state(over: Partial<MockState>): MockState {
+  return {
+    type: "state",
+    phase: "draw",
+    part: null,
+    started_at: 10_000,
+    deadline: null,
+    draws,
+    chosen: {},
+    ...over,
+  };
+}
+
+const agent = (message: MockState, receivedAt = 10_100): Action => ({
+  type: "agent",
+  message,
+  receivedAt,
+});
+
+function run(...actions: Action[]): View {
+  return actions.reduce(reduce, initialView);
+}
+
+describe("Draw", () => {
+  it("shows a pending choice until the agent confirms it", () => {
+    const view = run({ type: "connected" }, agent(state({})), {
+      type: "choose",
+      part: "monologue_suivi",
+      itemId: "m2",
+    });
+    expect(view.pending).toEqual({ monologue_suivi: "m2" });
+    expect(chosenCard(view, "monologue_suivi")?.item_id).toBe("m2");
+
+    const confirmed = reduce(
+      view,
+      agent(state({ chosen: { monologue_suivi: "m2" } }), 11_000),
+    );
+    expect(confirmed.pending).toEqual({});
+    expect(chosenCard(confirmed, "monologue_suivi")?.item_id).toBe("m2");
+  });
+
+  it("keeps the first choice for a Part", () => {
+    const view = run(
+      agent(state({})),
+      { type: "choose", part: "monologue_suivi", itemId: "m1" },
+      { type: "choose", part: "monologue_suivi", itemId: "m2" },
+    );
+    expect(view.pending).toEqual({ monologue_suivi: "m1" });
+  });
+});
+
+describe("clock offset", () => {
+  it("is measured when a phase starts, not when a state is sent again", () => {
+    const view = run(
+      agent(state({}), 10_300),
+      // The same Draw again after a choice, much later: not a phase start.
+      agent(state({ chosen: { monologue_suivi: "m1" } }), 40_000),
+    );
+    expect(view.offset).toBe(300);
+    const prep = reduce(
+      view,
+      agent(
+        state({ phase: "prep", started_at: 50_000, deadline: 650_000 }),
+        50_120,
+      ),
+    );
+    expect(prep.offset).toBe(120);
+  });
+});
+
+describe("Prep Time", () => {
+  it("remembers that the Candidate is ready until the phase changes", () => {
+    const prep = run(agent(state({ phase: "prep", deadline: 610_000 })), {
+      type: "ready",
+    });
+    expect(prep.readySent).toBe(true);
+    const part = reduce(
+      prep,
+      agent(
+        state({ phase: "part", part: "entretien_dirige", started_at: 20_000 }),
+      ),
+    );
+    expect(part.readySent).toBe(false);
+  });
+});
+
+describe("Live Parts", () => {
+  const live = (part: string) =>
+    run(
+      { type: "connected" },
+      { type: "examiner_presence", here: true },
+      agent(
+        state({ phase: "part", part, started_at: 20_000, deadline: 140_000 }),
+      ),
+    );
+
+  it("lets the Candidate type only during a Part with the Examiner present", () => {
+    expect(canType(live("entretien_dirige"))).toBe(true);
+    expect(canType(run({ type: "connected" }, agent(state({}))))).toBe(false);
+    expect(
+      canType(
+        reduce(live("entretien_dirige"), {
+          type: "examiner_presence",
+          here: false,
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("listens in the monologue until the Candidate is done", () => {
+    const view = live("monologue_suivi");
+    expect(isListening(view, A2)).toBe(true);
+    expect(
+      isListening(reduce(view, { type: "done", part: "monologue_suivi" }), A2),
+    ).toBe(false);
+  });
+
+  it("stops listening once the Examiner starts asking follow-up questions", () => {
+    const view = reduce(live("monologue_suivi"), {
+      type: "agent",
+      message: { type: "examiner_typing", typing: true },
+      receivedAt: 0,
+    });
+    expect(view.examinerTyping).toBe(true);
+    expect(isListening(view, A2)).toBe(false);
+  });
+
+  it("never listens in an interactive Part", () => {
+    expect(isListening(live("entretien_dirige"), A2)).toBe(false);
+  });
+
+  it("shows the chosen brief during its Part", () => {
+    const view = run(
+      agent(state({ chosen: { monologue_suivi: "m1" } })),
+      agent(
+        state({
+          phase: "part",
+          part: "monologue_suivi",
+          started_at: 20_000,
+          chosen: { monologue_suivi: "m1", exercice_en_interaction: "i2" },
+        }),
+      ),
+    );
+    expect(chosenCard(view, "monologue_suivi")?.candidate_brief).toBe(
+      "Votre logement.",
+    );
+    expect(chosenCard(view, "entretien_dirige")).toBeUndefined();
+  });
+});
+
+describe("End", () => {
+  it("clears the typing indicator when the Mock ends", () => {
+    const view = run(
+      agent(state({ phase: "part", part: "exercice_en_interaction" })),
+      {
+        type: "agent",
+        message: { type: "examiner_typing", typing: true },
+        receivedAt: 0,
+      },
+      agent(state({ phase: "ended", started_at: 30_000 })),
+    );
+    expect(view.mock?.phase).toBe("ended");
+    expect(view.examinerTyping).toBe(false);
+  });
+});
