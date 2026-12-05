@@ -18,7 +18,7 @@ export default function StartSessionPage() {
       </Suspense>
       <form action={startSession} className="stack">
         <fieldset className="stack">
-          <legend>Choose an exam</legend>
+          <legend>Choose an exam format</legend>
           {EXAMS.map((exam) => (
             <label key={exam.ref} className="choice">
               <input
@@ -28,12 +28,14 @@ export default function StartSessionPage() {
                 defaultChecked={exam.ref === DEFAULT_EXAM_REF}
                 required
               />
-              {exam.label}
+              <span>
+                {exam.label}
+                <span className="hint"> {exam.summary}</span>
+              </span>
             </label>
           ))}
         </fieldset>
         <p className="hint">
-          About 20 minutes: a Draw, 10 minutes of Prep Time, then three Parts.
           Stay on the page until the end: leaving ends the Mock.
         </p>
         <button type="submit">Start the Mock</button>

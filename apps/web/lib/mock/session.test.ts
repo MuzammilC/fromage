@@ -3,6 +3,7 @@ import { EXAMS } from "./exams";
 import type { MockState } from "./protocol";
 import {
   canType,
+  examinerLeft,
   chosenCard,
   initialView,
   isListening,
@@ -192,5 +193,23 @@ describe("End", () => {
     );
     expect(view.mock?.phase).toBe("ended");
     expect(view.examinerTyping).toBe(false);
+  });
+});
+
+describe("Examiner leaving", () => {
+  it("counts as a stopped Mock once the Mock has started", () => {
+    const started = run(
+      { type: "connected" },
+      { type: "examiner_presence", here: true },
+      agent(state({})),
+    );
+    expect(examinerLeft(started)).toBe(false);
+    expect(
+      examinerLeft(reduce(started, { type: "examiner_presence", here: false })),
+    ).toBe(true);
+  });
+
+  it("does not count before the Examiner has joined", () => {
+    expect(examinerLeft(run({ type: "connected" }))).toBe(false);
   });
 });

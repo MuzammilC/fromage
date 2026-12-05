@@ -62,7 +62,7 @@ export async function startSession(formData: FormData) {
   // Only an Exam Definition the app offers may start a Session.
   const chosen = String(formData.get("exam") ?? DEFAULT_EXAM_REF);
   const exam = examFor(chosen);
-  if (!exam) throw new Error(`Unknown exam: ${chosen}`);
+  if (!exam) throw new Error(`Unknown Exam Definition: ${chosen}`);
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();

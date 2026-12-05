@@ -121,7 +121,7 @@ export function isListening(view: View, exam: ExamChoice): boolean {
   const mock = view.mock;
   if (mock?.phase !== "part" || mock.part === null) return false;
   return (
-    partInfo(exam, mock.part).turnMode === "listen_only" &&
+    partInfo(exam, mock.part)?.turnMode === "listen_only" &&
     view.doneIn !== mock.part &&
     view.examinerRepliedIn !== mock.part
   );
@@ -133,5 +133,12 @@ export function canType(view: View): boolean {
     view.connection === "connected" &&
     view.examinerHere &&
     view.mock?.phase === "part"
+  );
+}
+
+/** The Examiner left after the Mock started, so no more state will come: the Mock has stopped. */
+export function examinerLeft(view: View): boolean {
+  return (
+    view.mock !== null && view.mock.phase !== "ended" && !view.examinerHere
   );
 }

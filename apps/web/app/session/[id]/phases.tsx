@@ -45,7 +45,7 @@ export function DrawScreen({
     <section aria-label="Draw" className="stack">
       <h2>Draw</h2>
       <p className="hint">
-        For each Part, read both subjects and keep one. You cannot change your
+        For each Part, read the Items and keep one. You cannot change your
         choice.
       </p>
       {draws.map((draw) => {
@@ -107,7 +107,7 @@ export function PrepScreen({
         <Countdown deadline={deadline} offset={offset} label="Prep Time left" />
       )}
       <p className="hint">
-        Prepare your two subjects. The test starts when the time is up, or
+        Prepare the Items you kept. The Parts start when the time is up, or
         earlier if you are ready.
       </p>
       {briefs.map((b) => (

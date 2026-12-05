@@ -2,7 +2,7 @@
 
 import { Room, RoomEvent } from "livekit-client";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { examFor, partInfo } from "@/lib/mock/exams";
+import { partInfo, type ExamChoice } from "@/lib/mock/exams";
 import {
   CHAT_TOPIC,
   MOCK_TOPIC,
@@ -13,6 +13,7 @@ import {
 import {
   canType,
   chosenCard,
+  examinerLeft,
   initialView,
   isListening,
   reduce,
@@ -29,12 +30,11 @@ import {
 
 export function Mock({
   sessionId,
-  examRef,
+  exam,
 }: {
   sessionId: string;
-  examRef: string;
+  exam: ExamChoice;
 }) {
-  const exam = examFor(examRef)!; // the page only renders a Mock for a known Exam Definition
   const roomRef = useRef<Room | null>(null);
   const [view, dispatch] = useReducer(reduce, initialView);
   const [draft, setDraft] = useState("");
@@ -153,15 +153,17 @@ export function Mock({
   const status =
     view.connection === "lost"
       ? "The connection was lost, so this Mock has stopped. Start a new one to try again."
-      : view.connection === "connecting"
-        ? "Connecting…"
-        : !view.examinerHere || !view.mock
-          ? "Waiting for the Examiner to join…"
-          : null;
+      : examinerLeft(view)
+        ? "The Examiner left, so this Mock has stopped. Start a new one to try again."
+        : view.connection === "connecting"
+          ? "Connecting…"
+          : !view.examinerHere || !view.mock
+            ? "Waiting for the Examiner to join…"
+            : null;
 
   const mock = view.mock;
   const offset = view.offset ?? 0;
-  const name = (key: string) => partInfo(exam, key).name;
+  const name = (key: string) => partInfo(exam, key)?.name ?? key;
   const chat = (
     <>
       <ChatLog lines={view.lines} examinerTyping={view.examinerTyping} />
@@ -202,13 +204,16 @@ export function Mock({
         : [];
     });
     screen = (
-      <PrepScreen
-        briefs={briefs}
-        deadline={mock.deadline}
-        offset={offset}
-        readySent={view.readySent}
-        onReady={ready}
-      />
+      <>
+        <PrepScreen
+          briefs={briefs}
+          deadline={mock.deadline}
+          offset={offset}
+          readySent={view.readySent}
+          onReady={ready}
+        />
+        {chat}
+      </>
     );
   } else if (mock?.phase === "part" && mock.part) {
     const part = mock.part;

@@ -2,9 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { examFor } from "@/lib/mock/exams";
+import { landingFor } from "@/lib/mock/landing";
 import { createClient } from "@/lib/supabase/server";
 import { Mock } from "./mock";
 import { EndScreen } from "./phases";
+
+function DeadEnd({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="stack">
+      <p>{children}</p>
+      <Link href="/session">Start a new Mock</Link>
+    </section>
+  );
+}
 
 async function SessionView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,32 +27,27 @@ async function SessionView({ params }: { params: Promise<{ id: string }> }) {
     .maybeSingle();
   if (!data) notFound();
 
-  if (data.status === "completed") return <EndScreen />;
-  if (data.status !== "in_progress") {
-    return (
-      <section className="stack">
-        <p>
-          This Mock was stopped before the end, so it cannot be resumed. Leaving
-          or reloading the page during a Mock ends it.
-        </p>
-        <Link href="/session">Start a new Mock</Link>
-      </section>
-    );
-  }
-  // Sessions started before the Exam Definition was renamed (for example `delf-a2@1`)
-  // point at no exam the agent knows, so they cannot run.
-  if (!examFor(data.exam_definition_ref)) {
-    return (
-      <section className="stack">
-        <p>
+  const exam = examFor(data.exam_definition_ref);
+  switch (landingFor(data.status, data.exam_definition_ref)) {
+    case "ended":
+      return <EndScreen />;
+    case "old_format":
+      return (
+        <DeadEnd>
           This Session uses an older exam format that is no longer available.
           Start a new Mock instead.
-        </p>
-        <Link href="/session">Start a new Mock</Link>
-      </section>
-    );
+        </DeadEnd>
+      );
+    case "stopped":
+      return (
+        <DeadEnd>
+          This Mock was stopped before the end, so it cannot be resumed. Leaving
+          or reloading the page during a Mock ends it.
+        </DeadEnd>
+      );
+    case "run":
+      return <Mock sessionId={data.id} exam={exam!} />;
   }
-  return <Mock sessionId={data.id} examRef={data.exam_definition_ref} />;
 }
 
 export default function SessionPage(props: PageProps<"/session/[id]">) {
