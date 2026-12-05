@@ -14,6 +14,9 @@ const pyOut = resolve(
   "packages/exam_definition/src/fromage_exam_definition",
 );
 
+const agentOut = resolve(root, "apps/agent/src/fromage_agent");
+const webProtocolOut = resolve(root, "apps/web/lib/room-protocol");
+
 const targets = [
   {
     schema: "exam-definition.schema.json",
@@ -38,12 +41,23 @@ const targets = [
     },
     pydantic: "taxonomy_generated.py",
   },
+  {
+    schema: "room-protocol.schema.json",
+    zod: {
+      file: "generated.ts",
+      name: "roomMessageSchema",
+      type: "RoomMessage",
+      dir: webProtocolOut,
+    },
+    pydantic: "protocol_generated.py",
+    pydanticDir: agentOut,
+  },
 ];
 
 for (const target of targets) {
   const schemaPath = resolve(root, "schema", target.schema);
-  const zodPath = resolve(webOut, target.zod.file);
-  const pydanticPath = resolve(pyOut, target.pydantic);
+  const zodPath = resolve(target.zod.dir ?? webOut, target.zod.file);
+  const pydanticPath = resolve(target.pydanticDir ?? pyOut, target.pydantic);
 
   const dereferenced = await $RefParser.dereference(
     JSON.parse(readFileSync(schemaPath, "utf8")),

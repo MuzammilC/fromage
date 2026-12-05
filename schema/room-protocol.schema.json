@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MuzammilC/fromage/schema/room-protocol.schema.json",
+  "title": "RoomMessage",
+  "description": "A message on the `mock` topic of a Session room, as JSON in a LiveKit text stream. The agent sends `state` and `examiner_typing`; the Candidate's browser sends `choose_item`, `ready`, `typing` and `done`. Turns travel as plain text on the `chat` topic. No message ever carries Examiner-only Data: a Draw card has the Candidate-facing brief only.",
+  "oneOf": [
+    { "$ref": "#/$defs/State" },
+    { "$ref": "#/$defs/ExaminerTyping" },
+    { "$ref": "#/$defs/ChooseItem" },
+    { "$ref": "#/$defs/Ready" },
+    { "$ref": "#/$defs/Typing" },
+    { "$ref": "#/$defs/Done" }
+  ],
+  "$defs": {
+    "PartKey": { "type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$" },
+    "Timestamp": {
+      "description": "Server time, in milliseconds since the Unix epoch.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "DrawCard": {
+      "description": "One Item offered in a Draw, as the Candidate sees it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item_id", "candidate_brief"],
+      "properties": {
+        "item_id": { "type": "string", "minLength": 1 },
+        "candidate_brief": { "type": "string" }
+      }
+    },
+    "Draw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["part", "cards"],
+      "properties": {
+        "part": { "$ref": "#/$defs/PartKey" },
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/DrawCard" }
+        }
+      }
+    },
+    "State": {
+      "description": "The whole Mock state. The agent sends it again after every change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "phase",
+        "part",
+        "started_at",
+        "deadline",
+        "draws",
+        "chosen"
+      ],
+      "properties": {
+        "type": { "const": "state" },
+        "phase": { "enum": ["draw", "prep", "part", "ended"] },
+        "part": {
+          "description": "The Part under way, or null outside a Part.",
+          "anyOf": [{ "$ref": "#/$defs/PartKey" }, { "type": "null" }]
+        },
+        "started_at": { "$ref": "#/$defs/Timestamp" },
+        "deadline": {
+          "description": "When this phase ends at the latest, or null if no clock runs.",
+          "anyOf": [{ "$ref": "#/$defs/Timestamp" }, { "type": "null" }]
+        },
+        "draws": {
+          "description": "The Draw of every Part that has one.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/Draw" }
+        },
+        "chosen": {
+          "description": "The Item the Candidate kept for each Part so far, by Part key.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/PartKey" },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "ExaminerTyping": {
+      "description": "The Examiner is working on a reply (or has stopped).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "typing"],
+      "properties": {
+        "type": { "const": "examiner_typing" },
+        "typing": { "type": "boolean" }
+      }
+    },
+    "ChooseItem": {
+      "description": "The Candidate keeps one Item of a Draw.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "part", "item_id"],
+      "properties": {
+        "type": { "const": "choose_item" },
+        "part": { "$ref": "#/$defs/PartKey" },
+        "item_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Ready": {
+      "description": "The Candidate is ready, which ends Prep Time early.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": { "type": { "const": "ready" } }
+    },
+    "Typing": {
+      "description": "The Candidate is typing.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": { "type": { "const": "typing" } }
+    },
+    "Done": {
+      "description": "The Candidate has finished their monologue.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": { "type": { "const": "done" } }
+    }
+  }
+}

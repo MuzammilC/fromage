@@ -20,7 +20,7 @@ from typing import Any, Literal, Protocol
 from anthropic import AsyncAnthropic
 from langfuse import Langfuse
 
-from fromage_agent.echo import MODEL, ParaphraseError, Usage, cost_usd
+from fromage_agent.usage import MODEL, ExaminerError, Usage, cost_usd
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 PROMPT_NAME = "examiner"
@@ -213,7 +213,7 @@ class MockExaminer:
                 cost_details={"total": cost_usd(usage)},
             )
         if not reply:
-            raise ParaphraseError(f"Empty reply (stop_reason={response.stop_reason})", usage)
+            raise ExaminerError(f"Empty reply (stop_reason={response.stop_reason})", usage)
         return ExaminerReply(text=reply, usage=usage)
 
 

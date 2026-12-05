@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export type FormState = { error?: string } | undefined;
 
 // The only Exam Definition in Phase 1 slice 1.0; later slices let the Candidate choose.
-const EXAM_DEFINITION_REF = "delf-a2@1";
+const EXAM_DEFINITION_REF = "delf-a2-tp@1";
 
 async function origin() {
   const h = await headers();

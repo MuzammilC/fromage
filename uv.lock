@@ -799,8 +799,11 @@ version = "0.1.0"
 source = { editable = "apps/agent" }
 dependencies = [
     { name = "anthropic" },
+    { name = "fromage-exam-definition" },
+    { name = "fromage-exam-engine" },
     { name = "langfuse" },
     { name = "livekit-agents" },
+    { name = "pydantic" },
     { name = "python-dotenv" },
     { name = "supabase" },
 ]
@@ -813,8 +816,11 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", specifier = ">=2.10.0" },
+    { name = "fromage-exam-definition", editable = "packages/exam_definition" },
+    { name = "fromage-exam-engine", editable = "packages/exam_engine" },
     { name = "langfuse", specifier = ">=5.2.0" },
     { name = "livekit-agents", specifier = ">=1.8.12" },
+    { name = "pydantic", specifier = ">=2" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "supabase", specifier = ">=2.34.1" },
 ]

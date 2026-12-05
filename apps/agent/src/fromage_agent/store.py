@@ -9,6 +9,7 @@ from supabase import AsyncClient, acreate_client
 UNIQUE_VIOLATION = "23505"
 
 TurnKind = Literal["reply", "transition", "relance", "move_on"]
+SessionEnd = Literal["completed", "abandoned"]
 
 
 async def create_store() -> "SupabaseStore":
@@ -100,3 +101,26 @@ class SupabaseStore:
         )
         if not res.data:
             raise LookupError(f"no Draw for {item_id} in {part_key} of Session {session_id}")
+
+    async def get_session(self, session_id: str) -> dict:
+        """The Session's `exam_definition_ref`, `mode`, `medium` and `status`."""
+        res = await (
+            self._client.table("sessions")
+            .select("exam_definition_ref, mode, medium, status")
+            .eq("id", session_id)
+            .limit(1)
+            .execute()
+        )
+        if not res.data:
+            raise LookupError(f"no Session {session_id}")
+        return res.data[0]
+
+    async def finish_session(self, session_id: str, status: SessionEnd) -> None:
+        """Mark a Session `completed` or `abandoned`. A Session that already ended stays as it is."""
+        await (
+            self._client.table("sessions")
+            .update({"status": status})
+            .eq("id", session_id)
+            .eq("status", "in_progress")
+            .execute()
+        )

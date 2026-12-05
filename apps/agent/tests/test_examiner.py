@@ -3,7 +3,6 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 
 import pytest
-from fromage_agent.echo import ParaphraseError, Usage, cost_usd
 from fromage_agent.examiner import (
     MAX_WORDS,
     MockExaminer,
@@ -11,6 +10,7 @@ from fromage_agent.examiner import (
     enforce_word_limit,
     load_prompt,
 )
+from fromage_agent.usage import ExaminerError, Usage, cost_usd
 
 
 @dataclass
@@ -206,7 +206,7 @@ async def test_long_replies_are_cut_to_the_word_limit():
 
 async def test_empty_reply_raises_with_the_usage_that_was_spent():
     examiner, _, _ = make(response("  ", stop_reason="max_tokens"))
-    with pytest.raises(ParaphraseError) as error:
+    with pytest.raises(ExaminerError) as error:
         await examiner.reply("s1", Ask(), [])
     assert error.value.usage == Usage(50, 10)
 

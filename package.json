@@ -7,7 +7,7 @@
     "test": "pnpm -r test",
     "format": "prettier --write . && uv run ruff format .",
     "codegen": "node scripts/codegen.mjs",
-    "codegen:check": "pnpm codegen && git diff --exit-code -- apps/web/lib/exam-definition packages/exam_definition/src && test -z \"$(git ls-files --others --exclude-standard -- apps/web/lib/exam-definition packages/exam_definition/src)\""
+    "codegen:check": "pnpm codegen && git diff --exit-code -- apps/web/lib/exam-definition apps/web/lib/room-protocol apps/agent/src/fromage_agent/protocol_generated.py packages/exam_definition/src && test -z \"$(git ls-files --others --exclude-standard -- apps/web/lib/exam-definition apps/web/lib/room-protocol apps/agent/src/fromage_agent/protocol_generated.py packages/exam_definition/src)\""
   },
   "devDependencies": {
     "@apidevtools/json-schema-ref-parser": "^16.0.8",

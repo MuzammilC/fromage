@@ -5,11 +5,18 @@ description = "Fromage agent"
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=2.10.0",
+    "fromage-exam-definition",
+    "fromage-exam-engine",
     "langfuse>=5.2.0",
     "livekit-agents>=1.8.12",
+    "pydantic>=2",
     "python-dotenv>=1.2.4",
     "supabase>=2.34.1",
 ]
+
+[tool.uv.sources]
+fromage-exam-definition = { workspace = true }
+fromage-exam-engine = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

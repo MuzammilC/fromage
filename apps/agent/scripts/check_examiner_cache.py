@@ -11,8 +11,8 @@ from pathlib import Path
 
 from anthropic import AsyncAnthropic
 from dotenv import load_dotenv
-from fromage_agent.echo import cost_usd
 from fromage_agent.examiner import MockExaminer, Turn
+from fromage_agent.usage import cost_usd
 from langfuse import Langfuse
 
 for name in (".env.local", ".env.secrets"):
