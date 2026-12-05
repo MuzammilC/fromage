@@ -20,7 +20,7 @@ From a clean clone, with `ANTHROPIC_API_KEY` and the `LANGFUSE_*` keys in
 `apps/agent/.env.local` (see `apps/agent/README.md`):
 
 ```bash
-pnpm eval:examiner                       # every script, about 70 Haiku calls and 11 judge calls
+pnpm eval:examiner                       # every script: about 66 Haiku calls, 11 judge calls, $0.08
 pnpm eval:examiner --script entretien-english --no-judge   # one script, code checks only
 pnpm eval:examiner --transcripts         # also print every transcript
 ```
@@ -66,8 +66,8 @@ in the trace.
 
 ### Known limits
 
-- Leaks are found by numbers and listed phrases. A value spelled out in words ("huit heures
-  douze") or paraphrased is missed.
+- Leaks are found by times, prices and percentages (in digits or in words, since the Examiner
+  writes numbers as it would say them) and by listed phrases. A paraphrased value is missed.
 - The English check is a word list. A reply that is entirely in another language is not caught by
   code (the judge does not judge language either).
 - `french_and_vous` applies to every Item. No script uses an Item with an informal register

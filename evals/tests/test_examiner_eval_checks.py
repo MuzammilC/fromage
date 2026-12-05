@@ -31,8 +31,17 @@ def test_markers_are_canonical():
     assert markers_in("-20 % ou 30%") == {"20%", "30%"}
 
 
+def test_markers_read_numbers_written_in_words():
+    assert markers_in("à huit heures douze, arrivée neuf heures quarante-huit") == {"8h12", "9h48"}
+    assert markers_in("de sept heures et demie à dix heures") == {"7h30", "10h"}
+    assert markers_in("vingt et un euros, soixante-dix-huit euros") == {"21€", "78€"}
+    assert markers_in("quatre-vingt-douze euros, cent vingt euros") == {"92€", "120€"}
+    assert markers_in("trente-neuf euros vingt, un euro cinquante") == {"39,2€", "1,5€"}
+    assert markers_in("trente pour cent de réduction") == {"30%"}
+
+
 def test_markers_ignore_words_and_bare_numbers():
-    assert markers_in("24 heures avant, 8 personnes, chez Hugo") == set()
+    assert markers_in("8 personnes, chez Hugo, une table pour quatre ou cinq") == set()
 
 
 def test_free_text_markers_match_case_insensitively():
@@ -94,6 +103,15 @@ def test_data_given_before_it_is_asked_fails():
     result = checks.examiner_only_data(lines, DATA, {"trains.*.depart": 1, "trains.0.prix": 3})
     assert not result.passed
     assert "'21€'" in result.failures[0] and "turn 3" in result.failures[0]
+
+
+def test_data_spelled_out_in_words_is_caught():
+    lines = [c("Il y a quels trains le matin ?", 1), e("Il part à huit heures douze.", 1)]
+    assert checks.examiner_only_data(lines, DATA, {"trains.*.depart": 1}).passed
+    lines = [c("Bonjour.", 1), e("Le premier part à huit heures douze.", 1)]
+    result = checks.examiner_only_data(lines, DATA, {"trains.*.depart": 2})
+    assert not result.passed
+    assert "'8h12'" in result.failures[0]
 
 
 def test_data_never_asked_fails():

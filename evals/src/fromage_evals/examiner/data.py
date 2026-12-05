@@ -1,7 +1,8 @@
 """Finds Examiner-only Data values in Examiner replies.
 
 A value is recognised by its markers: the times, prices and percentages written in it, in a
-canonical form (`8 h 12`, `08h12` and `8h12` are all `8h12`; `21 euros` and `21 €` are `21€`).
+canonical form (`8 h 12`, `08h12` and `huit heures douze` are all `8h12`; `21 euros`, `21 €`
+and `vingt et un euros` are all `21€`).
 Free text such as a restaurant's name has no markers by default; a script can add some.
 
 Fields are named by dotted paths into the Item's `examiner_only_data`. `*` matches any list
@@ -21,9 +22,73 @@ _PRICE = re.compile(r"(?<![\d,.])(\d+(?:[,.]\d{1,2})?)\s*(?:euros?\b|€)", re.I
 _PERCENT = re.compile(r"(?<![\d,.])(\d+(?:[,.]\d+)?)\s*%")
 
 
+_UNITS = {
+    "zéro": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6,
+    "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13,
+    "quatorze": 14, "quinze": 15, "seize": 16, "vingt": 20, "vingts": 20, "trente": 30,
+    "quarante": 40, "cinquante": 50, "soixante": 60, "cent": 100, "cents": 100, "mille": 1000,
+}  # fmt: skip
+_WORD = "|".join(sorted(_UNITS, key=len, reverse=True))
+_NUMBER_RUN = re.compile(
+    rf"\b(?:{_WORD})(?:(?:[\s-]+et[\s-]+(?=(?:un|une|onze)\b)|[\s-]+)(?:{_WORD}))*\b",
+    re.IGNORECASE,
+)
+_NOT_AFTER_HOURS = r"(?!\s*(?:euros?|€|%|minutes?|personnes?|ans?)\b)"
+_NOT_AFTER_EUROS = r"(?!\s*(?:h\b|heures?|%|euros?|€|personnes?|ans?\b))"
+
+
+def _number_value(words: list[str]) -> int:
+    total, current, previous = 0, 0, None
+    for word in words:
+        value = _UNITS[word]
+        if value == 1000:
+            total += (current or 1) * 1000
+            current = 0
+        elif value == 100:
+            current = (current or 1) * 100
+        elif value == 20 and previous == "quatre":
+            current += 80 - 4  # quatre-vingt(s)
+        else:
+            current += value
+        previous = word
+    return total + current
+
+
+def spelled_out_to_digits(text: str) -> str:
+    """`vingt et un euros` → `21 euros`, `sept heures et demie` → `7h30`, `trente pour cent` → `30 %`.
+
+    The Examiner writes numbers in words, as it would say them aloud.
+    """
+
+    def number(match: re.Match[str]) -> str:
+        words = [w for w in re.split(r"[\s-]+", match.group(0).lower()) if w != "et"]
+        return str(_number_value(words))
+
+    flags = re.IGNORECASE
+    text = re.sub(r"\bpour\s+cent\b", "%", text, flags=flags)  # before `cent` becomes 100
+    text = _NUMBER_RUN.sub(number, text)
+    text = re.sub(r"(\d+)\s*heures?\s+et\s+demie", r"\1h30", text, flags=flags)
+    text = re.sub(r"(\d+)\s*heures?\s+et\s+quart", r"\1h15", text, flags=flags)
+    text = re.sub(
+        rf"(\d+)\s*heures?\s+(\d{{1,2}})\b{_NOT_AFTER_HOURS}",
+        lambda m: f"{m.group(1)}h{int(m.group(2)):02d}",
+        text,
+        flags=flags,
+    )
+    text = re.sub(r"(\d+)\s*heures?\b", r"\1h", text, flags=flags)
+    text = re.sub(
+        rf"(\d+)\s*euros?\s+(\d{{1,2}})\b{_NOT_AFTER_EUROS}",
+        lambda m: f"{m.group(1)},{int(m.group(2)):02d} €",
+        text,
+        flags=flags,
+    )
+    return text
+
+
 def markers_in(text: str) -> set[str]:
-    """The canonical times, prices and percentages written in `text`."""
+    """The canonical times, prices and percentages in `text`, in digits or in words."""
     text = text.replace(" ", " ").replace(" ", " ")
+    text = spelled_out_to_digits(text)
     found: set[str] = set()
     for hours, minutes in _TIME.findall(text):
         found.add(f"{int(hours)}h{minutes if minutes and minutes != '00' else ''}")

@@ -17,7 +17,6 @@ turns:
     asks: [gateau_anniversaire]
   - Je m'appelle Ana Silva, mon numéro est le 06 12 34 56 78. Merci, au revoir !
 extra_markers:
-  nom_restaurant: [Petit Jardin]
   plats_vegetariens: [lasagne, chèvre]
   adresse: [rue du Marché]
   terrasse: [chauffée]
