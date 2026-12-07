@@ -11,3 +11,6 @@ __pycache__
 # FEI sample text for check-items (local only, never committed)
 content/fei-samples/
 item-check-report.md
+
+# Local agent skills and tooling
+.agents/

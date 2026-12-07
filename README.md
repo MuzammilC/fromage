@@ -28,6 +28,10 @@ CI (`.github/workflows/ci.yml`) runs the same on every PR.
 
 Copy `.env.example` to `.env` at the repo root. The web app, the agent and `gen-items` all read that one file.
 
+## Grader on Modal
+
+The Grader runs on Modal (ADR-0006). Deploying it needs the Modal CLI and the Modal secret described in [`docs/agents/modal.md`](docs/agents/modal.md). Its variables come from the root `.env` (see `.env.example`).
+
 ## Generating draft Items
 
 ```bash
