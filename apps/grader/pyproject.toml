@@ -3,7 +3,7 @@ name = "fromage-grader"
 version = "0.1.0"
 description = "Fromage grader"
 requires-python = ">=3.11"
-dependencies = ["fromage-exam-definition"]
+dependencies = ["fromage-exam-definition", "langfuse>=5.2.0", "supabase>=2.34.1"]
 
 [tool.uv.sources]
 fromage-exam-definition = { workspace = true }

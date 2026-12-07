@@ -11,9 +11,13 @@ Supabase exposes tables to the browser through PostgREST, so every grant and pol
 
 Column grants were chosen over a `security definer` function per write. They are plain SQL, they sit next to the table definition, and the pgTAP tests in `supabase/tests/database` cover each rule.
 
+## Grading jobs
+
+`grading_jobs` follows the same rules. A User reads their Session's job (status and result, not the error text, which is column-granted away). Only the service role updates it, and only `status`, `result` and `error`. Nobody inserts: completing a Session inserts the job through a `security definer` trigger. A trigger allows `pending` to `running` to `done` or `failed` and nothing after that, and sets the timestamps.
+
 ## Not built yet
 
 - Rate limiting and the daily voice-Session limit from ADR 0008.
-- `grading_jobs` (ADR 0006) and the report tables.
+- The report tables.
 - A way for the agent to prove it is the one completing a Session beyond holding the service key.
 - Deleting a User cascades to their Sessions and Transcripts. Whether Candidates can export or delete their own data is undecided.
