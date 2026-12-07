@@ -30,7 +30,7 @@ async function SessionView({ params }: { params: Promise<{ id: string }> }) {
   const exam = examFor(data.exam_definition_ref);
   switch (landingFor(data.status, data.exam_definition_ref)) {
     case "ended":
-      return <EndScreen />;
+      return <EndScreen sessionId={data.id} />;
     case "old_format":
       return (
         <DeadEnd>

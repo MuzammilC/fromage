@@ -15,9 +15,13 @@ Column grants were chosen over a `security definer` function per write. They are
 
 `grading_jobs` follows the same rules. A User reads their Session's job (status and result, not the error text, which is column-granted away). Only the service role updates it, and only `status`, `result` and `error`. Nobody inserts: completing a Session inserts the job through a `security definer` trigger. A trigger allows `pending` to `running` to `done` or `failed` and nothing after that, and sets the timestamps.
 
+## Judgements
+
+`judgements` (one row per Judge sample) and `band_distributions` follow the same rules. A User reads the rows of their own Sessions. The service role can insert and read them but not update or delete, so a Judgement is written once and is final. Re-running a grading job inserts with `on conflict do nothing`, which is why it never duplicates a sample.
+
 ## Not built yet
 
 - Rate limiting and the daily voice-Session limit from ADR 0008.
-- The report tables.
+- Report tables for Corrections, Model Answers and the Estimated Score.
 - A way for the agent to prove it is the one completing a Session beyond holding the service key.
 - Deleting a User cascades to their Sessions and Transcripts. Whether Candidates can export or delete their own data is undecided.

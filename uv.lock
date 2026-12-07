@@ -893,15 +893,19 @@ name = "fromage-grader"
 version = "0.1.0"
 source = { editable = "apps/grader" }
 dependencies = [
+    { name = "anthropic" },
     { name = "fromage-exam-definition" },
     { name = "langfuse" },
+    { name = "pyyaml" },
     { name = "supabase" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "anthropic", specifier = ">=2.10.0" },
     { name = "fromage-exam-definition", editable = "packages/exam_definition" },
     { name = "langfuse", specifier = ">=5.2.0" },
+    { name = "pyyaml", specifier = ">=6" },
     { name = "supabase", specifier = ">=2.34.1" },
 ]
 

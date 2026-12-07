@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fromage_grader.evidence import TranscriptTurn
+from fromage_grader.grading import CriterionResult
 from fromage_grader.jobs import GradingJob
 from supabase import Client, create_client
 
@@ -59,6 +60,66 @@ class SupabaseJobStore:
             )
             for row in res.data
         ]
+
+    def load_exam_ref(self, session_id: str) -> str:
+        res = (
+            self._client.table("sessions")
+            .select("exam_definition_ref")
+            .eq("id", session_id)
+            .limit(1)
+            .execute()
+        )
+        if not res.data:
+            raise LookupError(f"No Session {session_id}")
+        return res.data[0]["exam_definition_ref"]
+
+    def save_judgements(self, session_id: str, result: CriterionResult) -> None:
+        """Insert each sample once. A sample that is already there is left as it was, so
+        running the same job again never duplicates or rewrites a Judgement."""
+        rows = [
+            {
+                "session_id": session_id,
+                "criterion_key": result.criterion_key,
+                "sample": j.sample,
+                "band": j.band,
+                "evidence": [
+                    {"quote": e.quote, "turn_seq": e.turn_seq, "timestamp": e.timestamp.isoformat()}
+                    for e in j.evidence
+                ],
+                "rejected_quotes": [{"quote": r.quote, "reason": r.reason} for r in j.rejected],
+                "missing": j.missing,
+                "flagged": j.flagged,
+                "prompt_version": j.prompt_version,
+                "model": j.model,
+            }
+            for j in result.judgements
+        ]
+        (
+            self._client.table("judgements")
+            .upsert(rows, on_conflict="session_id,criterion_key,sample", ignore_duplicates=True)
+            .execute()
+        )
+        d = result.distribution
+        distribution = {
+            "session_id": session_id,
+            "criterion_key": result.criterion_key,
+            "n": d.n,
+            "counts": {str(band): count for band, count in d.counts.items()},
+            "modal_band": d.modal_band,
+            "expected_points": d.expected_points,
+            "spread": d.spread,
+        }
+        (
+            self._client.table("band_distributions")
+            .upsert([distribution], on_conflict="session_id,criterion_key", ignore_duplicates=True)
+            .execute()
+        )
+
+    def add_cost(self, session_id: str, usd: float, breakdown: dict[str, float]) -> None:
+        self._client.rpc(
+            "add_session_cost",
+            {"p_session_id": session_id, "p_usd": usd, "p_breakdown": breakdown},
+        ).execute()
 
     def complete(self, job_id: str, result: dict[str, Any]) -> bool:
         return bool(self._move(job_id, "running", {"status": "done", "result": result}))

@@ -157,9 +157,14 @@ describe("PartScreen", () => {
 
 describe("EndScreen", () => {
   it("says the Mock is over and the Transcript is saved", () => {
-    const html = renderToStaticMarkup(<EndScreen />);
+    const html = renderToStaticMarkup(<EndScreen sessionId="s1" />);
     expect(html).toContain("The Mock is over");
     expect(html).toContain("Transcript is saved");
+  });
+
+  it("links to the Report of this Session", () => {
+    const html = renderToStaticMarkup(<EndScreen sessionId="s1" />);
+    expect(html).toContain('href="/session/s1/report"');
   });
 });
 
