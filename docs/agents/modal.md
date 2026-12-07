@@ -51,7 +51,7 @@ It prints the `webhook` endpoint URL. Redeploy after every change to `apps/grade
 Database, Webhooks, Create a new hook:
 
 - Table `grading_jobs`, event **Insert**, type **HTTP Request**, method `POST`.
-- URL: the `webhook` endpoint URL from the deploy.
+- URL: the `webhook` endpoint URL that `modal deploy` prints (`https://<workspace>--fromage-grader-webhook.<region>.modal.run`). Not the "View Deployment" link to modal.com: with that URL, completing a Session fails, because the hook runs in the same transaction.
 - Timeout `5000` ms. The default 1000 ms can be shorter than a cold start, and the cron covers a missed call anyway.
 - HTTP headers: `Content-Type: application/json` and `x-webhook-secret: <GRADING_WEBHOOK_SECRET>`.
 

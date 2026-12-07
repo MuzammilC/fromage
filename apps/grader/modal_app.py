@@ -9,7 +9,9 @@ from pathlib import Path
 
 import modal
 
-REPO = Path(__file__).resolve().parents[2]
+# `.parent` rather than `.parents[2]`: inside the Modal container this file is `/root/modal_app.py`,
+# which has no grandparent folder to index. The paths only matter when deploying from a checkout.
+REPO = Path(__file__).resolve().parent.parent.parent
 PACKAGE = REPO / "apps" / "grader" / "src" / "fromage_grader"
 EXAM_DEFINITION = REPO / "packages" / "exam_definition" / "src" / "fromage_exam_definition"
 EXAMS = REPO / "content" / "exams"
