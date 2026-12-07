@@ -170,11 +170,12 @@ export function PartScreen({
   );
 }
 
-export function EndScreen() {
+export function EndScreen({ sessionId }: { sessionId: string }) {
   return (
     <section aria-label="End" className="stack">
       <h2>The Mock is over</h2>
-      <p>Your Transcript is saved. Grading is coming soon.</p>
+      <p>Your Transcript is saved and your Mock is being graded.</p>
+      <Link href={`/session/${sessionId}/report`}>See your report</Link>
       <Link href="/session">Back to the start</Link>
     </section>
   );

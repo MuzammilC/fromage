@@ -9,16 +9,31 @@ from pathlib import Path
 
 import modal
 
-PACKAGE = Path(__file__).parent / "src" / "fromage_grader"
+REPO = Path(__file__).resolve().parents[2]
+PACKAGE = REPO / "apps" / "grader" / "src" / "fromage_grader"
+EXAM_DEFINITION = REPO / "packages" / "exam_definition" / "src" / "fromage_exam_definition"
+EXAMS = REPO / "content" / "exams"
 
 app = modal.App("fromage-grader")
 
-# Only what the job imports today. The real Judge adds `fromage_exam_definition` (for `points`)
-# to this image when it lands.
+# The Judge reads the Grid from the Exam Definitions in `content/exams`, so the image carries
+# them and the `fromage_exam_definition` package that parses them.
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("fastapi[standard]", "langfuse>=5.2.0", "supabase>=2.34.1")
+    .pip_install(
+        "anthropic>=2.10.0",
+        "fastapi[standard]",
+        "langfuse>=5.2.0",
+        "pydantic>=2.7",
+        "pyyaml>=6",
+        "supabase>=2.34.1",
+    )
+    .env({"FROMAGE_CONTENT_DIR": "/root/content"})
     .add_local_dir(PACKAGE, "/root/fromage_grader", ignore=["**/__pycache__", "**/*.pyc"])
+    .add_local_dir(
+        EXAM_DEFINITION, "/root/fromage_exam_definition", ignore=["**/__pycache__", "**/*.pyc"]
+    )
+    .add_local_dir(EXAMS, "/root/content/exams")
 )
 secrets = [modal.Secret.from_name("fromage-grader")]
 
@@ -26,12 +41,18 @@ secrets = [modal.Secret.from_name("fromage-grader")]
 @app.function(image=image, secrets=secrets, timeout=600)
 def grade(job_id: str) -> str:
     """Run one grading job. Running it again for the same job does nothing."""
+    from anthropic import Anthropic
+    from fromage_grader.content import load_definitions
+    from fromage_grader.grading import SessionGrader
     from fromage_grader.jobs import run_job
+    from fromage_grader.judge import AnthropicModel, load_prompt
     from fromage_grader.store import create_store
     from fromage_grader.tracing import langfuse_trace
     from langfuse import Langfuse
 
-    return run_job(job_id, create_store(), langfuse_trace(Langfuse()))
+    langfuse = Langfuse()
+    grader = SessionGrader(load_definitions(), AnthropicModel(Anthropic(), langfuse), load_prompt())
+    return run_job(job_id, create_store(), langfuse_trace(langfuse), grader)
 
 
 @app.function(image=image, secrets=secrets)

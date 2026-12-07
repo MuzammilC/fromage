@@ -31,7 +31,7 @@ set -a && source .env && set +a && GRADING_WEBHOOK_SECRET=$(openssl rand -hex 32
 
 1. The agent completes a Session. A trigger on `sessions` inserts a `grading_jobs` row (`pending`).
 2. A Supabase database webhook on that INSERT calls the Modal `webhook` endpoint. It checks the `x-webhook-secret` header against `GRADING_WEBHOOK_SECRET`, `.spawn()`s `grade` and returns at once.
-3. `grade` claims the job (`pending` to `running`), loads the Transcript, writes a placeholder result and marks it `done`, or `failed` with the error. It is one Langfuse trace named `grading`.
+3. `grade` claims the job (`pending` to `running`) and loads the Transcript. The Judge (Sonnet 5.5, prompt `prompts/judge.v<N>.md`, highest version wins) rates `lexique` in 3 samples, one structured call each. Quotes that are not verbatim in a Candidate turn are dropped, and a Judgement left with no valid quote is flagged. The Judgements and the Band Distribution go to `judgements` and `band_distributions` (each sample is written once), the Judge cost is added to the Session with `add_session_cost` (`cost_breakdown.judge`), and the job is marked `done` with a short summary in `result`, or `failed` with the error. It is one Langfuse trace named `grading`, with one `judge` generation per sample.
 4. The `retry_pending` cron runs every 5 minutes and spawns `grade` for jobs still `pending` after 2 minutes, in case the webhook was missed. A job is claimed with a compare-and-set, so the webhook and the cron starting the same job still produce one result.
 
 A job stuck in `running` (a container that died mid-run) is not retried yet. Look for old `running` rows in `grading_jobs`.
@@ -59,4 +59,6 @@ The webhook is not in a migration because it holds the secret and the endpoint U
 
 ## Check it works
 
-Finish a Mock on production. The Session's row in `grading_jobs` goes `pending`, `running`, `done` with `result.judge = "placeholder"`, and a `grading` trace appears in Langfuse.
+Finish a Mock on production. The Session's row in `grading_jobs` goes `pending`, `running`, `done` with `result.judge = "judge-v1"`. Three `judgements` rows and one `band_distributions` row appear for `lexique`, `sessions.cost_breakdown` gains a `judge` entry, and a `grading` trace with three `judge` generations appears in Langfuse. Open `/session/<id>/report` as the Candidate: the Band shows with quotes that appear in the Transcript.
+
+The image also carries `content/exams` and `fromage_exam_definition`, because the Judge reads the Grid from the Exam Definition. Deploying from the repo root picks them up.

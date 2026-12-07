@@ -175,7 +175,7 @@ export function Mock({
     setDraft("");
   }
 
-  if (ended) return <EndScreen />;
+  if (ended) return <EndScreen sessionId={sessionId} />;
 
   const status =
     view.connection === "lost"
